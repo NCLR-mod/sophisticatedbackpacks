@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " I ",
+  "ISI",
+  " I "
+ ],
+ "key": {
+  "S": "sophisticatedbackpacks:stack_upgrade_starter_tier",
+  "I": "minecraft:iron_block"
+ },
+ "result": {
+  "id": "sophisticatedbackpacks:stack_upgrade_tier_1",
+  "count": 1
+ }
+}

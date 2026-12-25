@@ -1,0 +1,11 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "ingredients": [
+  "minecraft:stonecutter",
+  "minecraft:iron_ingot"
+ ],
+ "result": {
+  "id": "sawmill:sawmill",
+  "count": 1
+ }
+}

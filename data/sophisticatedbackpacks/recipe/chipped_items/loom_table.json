@@ -1,0 +1,11 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "ingredients": [
+  "minecraft:loom",
+  "minecraft:string"
+ ],
+ "result": {
+  "id": "chipped:loom_table",
+  "count": 1
+ }
+}

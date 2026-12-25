@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " P ",
+  "SBS",
+  "RRR"
+ ],
+ "key": {
+  "B": "sophisticatedbackpacks:upgrade_base",
+  "R": "minecraft:redstone",
+  "S": "minecraft:string",
+  "P": "minecraft:sticky_piston"
+ },
+ "result": {
+  "id": "sophisticatedbackpacks:pickup_upgrade",
+  "count": 1
+ }
+}

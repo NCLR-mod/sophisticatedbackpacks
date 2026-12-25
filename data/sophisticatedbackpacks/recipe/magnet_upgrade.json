@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "EIE",
+  "IPI",
+  "R L"
+ ],
+ "key": {
+  "E": "minecraft:ender_pearl",
+  "I": "minecraft:iron_ingot",
+  "R": "minecraft:redstone",
+  "L": "minecraft:lapis_lazuli",
+  "P": "sophisticatedbackpacks:pickup_upgrade"
+ },
+ "result": {
+  "id": "sophisticatedbackpacks:magnet_upgrade",
+  "count": 1
+ }
+}

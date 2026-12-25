@@ -1,0 +1,7 @@
+{
+ "template": "minecraft:paper",
+ "components": {
+  "minecraft:item_model": "sophisticatedbackpacks:tool_swapper_upgrade"
+ },
+ "max_stack_size": 1
+}

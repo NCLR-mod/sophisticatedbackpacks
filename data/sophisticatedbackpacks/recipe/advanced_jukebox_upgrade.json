@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " D ",
+  "GJG",
+  "RRR"
+ ],
+ "key": {
+  "D": "minecraft:diamond",
+  "G": "minecraft:gold_ingot",
+  "R": "minecraft:redstone",
+  "J": "sophisticatedbackpacks:jukebox_upgrade"
+ },
+ "result": {
+  "id": "sophisticatedbackpacks:advanced_jukebox_upgrade",
+  "count": 1
+ }
+}

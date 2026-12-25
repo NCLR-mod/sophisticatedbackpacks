@@ -1,0 +1,11 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "ingredients": [
+  "minecraft:furnace",
+  "minecraft:glass"
+ ],
+ "result": {
+  "id": "chipped:glassblower",
+  "count": 1
+ }
+}

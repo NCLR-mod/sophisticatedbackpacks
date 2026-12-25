@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " W ",
+  "IBI",
+  " R "
+ ],
+ "key": {
+  "B": "sophisticatedbackpacks:upgrade_base",
+  "I": "minecraft:iron_ingot",
+  "R": "minecraft:redstone",
+  "W": "chipped:alchemy_bench"
+ },
+ "result": {
+  "id": "sophisticatedbackpacks:chipped/alchemy_bench_upgrade",
+  "count": 1
+ }
+}

@@ -1,0 +1,7 @@
+{
+ "template": "minecraft:paper",
+ "components": {
+  "minecraft:item_model": "sophisticatedbackpacks:stack_downgrade_tier_3"
+ },
+ "max_stack_size": 1
+}

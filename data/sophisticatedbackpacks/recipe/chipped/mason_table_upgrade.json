@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " W ",
+  "IBI",
+  " R "
+ ],
+ "key": {
+  "B": "sophisticatedbackpacks:upgrade_base",
+  "I": "minecraft:iron_ingot",
+  "R": "minecraft:redstone",
+  "W": "chipped:mason_table"
+ },
+ "result": {
+  "id": "sophisticatedbackpacks:chipped/mason_table_upgrade",
+  "count": 1
+ }
+}

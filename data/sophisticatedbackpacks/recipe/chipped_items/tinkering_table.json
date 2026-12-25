@@ -1,0 +1,11 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "ingredients": [
+  "minecraft:smithing_table",
+  "minecraft:iron_ingot"
+ ],
+ "result": {
+  "id": "chipped:tinkering_table",
+  "count": 1
+ }
+}

@@ -1,0 +1,11 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "ingredients": [
+  "minecraft:composter",
+  "minecraft:wheat_seeds"
+ ],
+ "result": {
+  "id": "chipped:botanist_workbench",
+  "count": 1
+ }
+}

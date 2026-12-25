@@ -1,0 +1,7 @@
+{
+ "template": "minecraft:paper",
+ "components": {
+  "minecraft:item_model": "sophisticatedbackpacks:smoking_upgrade"
+ },
+ "max_stack_size": 1
+}

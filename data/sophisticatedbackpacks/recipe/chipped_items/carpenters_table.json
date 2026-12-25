@@ -1,0 +1,11 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "ingredients": [
+  "minecraft:crafting_table",
+  "minecraft:oak_planks"
+ ],
+ "result": {
+  "id": "chipped:carpenters_table",
+  "count": 1
+ }
+}

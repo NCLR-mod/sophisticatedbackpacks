@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "SFS",
+  "FBF",
+  "FSF"
+ ],
+ "key": {
+  "S": "minecraft:stick",
+  "F": "minecraft:flint",
+  "B": "sophisticatedbackpacks:upgrade_base"
+ },
+ "result": {
+  "id": "sophisticatedbackpacks:stack_downgrade_tier_3",
+  "count": 1
+ }
+}

@@ -1,0 +1,7 @@
+{
+ "template": "minecraft:paper",
+ "components": {
+  "minecraft:item_model": "sophisticatedbackpacks:upgrade_base"
+ },
+ "max_stack_size": 16
+}

@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "HDE",
+  "GBG",
+  "SSS"
+ ],
+ "key": {
+  "H": "minecraft:wither_skeleton_skull",
+  "D": "minecraft:diamond",
+  "E": "minecraft:ender_eye",
+  "G": "minecraft:gold_ingot",
+  "B": "sophisticatedbackpacks:mob_catcher_upgrade",
+  "S": "minecraft:soul_sand"
+ },
+ "result": {
+  "id": "sophisticatedbackpacks:advanced_mob_catcher_upgrade",
+  "count": 1
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  " W ",
+  "IBI",
+  " R "
+ ],
+ "key": {
+  "B": "sophisticatedbackpacks:upgrade_base",
+  "I": "minecraft:iron_ingot",
+  "R": "minecraft:redstone",
+  "W": "chipped:botanist_workbench"
+ },
+ "result": {
+  "id": "sophisticatedbackpacks:chipped/botanist_workbench_upgrade",
+  "count": 1
+ }
+}

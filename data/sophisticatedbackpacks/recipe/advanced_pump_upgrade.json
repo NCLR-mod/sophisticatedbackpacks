@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "DID",
+  "GPG",
+  "RRR"
+ ],
+ "key": {
+  "I": "minecraft:dispenser",
+  "D": "minecraft:diamond",
+  "G": "minecraft:gold_ingot",
+  "R": "minecraft:redstone",
+  "P": "sophisticatedbackpacks:pump_upgrade"
+ },
+ "result": {
+  "id": "sophisticatedbackpacks:advanced_pump_upgrade",
+  "count": 1
+ }
+}

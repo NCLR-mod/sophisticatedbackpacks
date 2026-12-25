@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "SIS",
+  "ILI",
+  "SIS"
+ ],
+ "key": {
+  "L": "minecraft:leather",
+  "I": "minecraft:iron_ingot",
+  "S": "minecraft:string"
+ },
+ "result": {
+  "id": "sophisticatedbackpacks:upgrade_base",
+  "count": 1
+ }
+}

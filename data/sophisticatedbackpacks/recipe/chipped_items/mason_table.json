@@ -1,0 +1,11 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "ingredients": [
+  "minecraft:stonecutter",
+  "minecraft:stone_bricks"
+ ],
+ "result": {
+  "id": "chipped:mason_table",
+  "count": 1
+ }
+}

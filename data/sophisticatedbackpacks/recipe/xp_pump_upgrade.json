@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "pattern": [
+  "RER",
+  "CPC",
+  "RER"
+ ],
+ "key": {
+  "R": "minecraft:redstone",
+  "E": "minecraft:ender_eye",
+  "C": "minecraft:experience_bottle",
+  "P": "sophisticatedbackpacks:advanced_pump_upgrade"
+ },
+ "result": {
+  "id": "sophisticatedbackpacks:xp_pump_upgrade",
+  "count": 1
+ }
+}

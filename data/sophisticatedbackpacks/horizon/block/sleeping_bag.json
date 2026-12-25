@@ -1,0 +1,9 @@
+{
+ "template": "minecraft:red_bed",
+ "item": false,
+ "block_item": "sophisticatedbackpacks:sleeping_bag_preview",
+ "properties": {
+  "hardness": 0.2,
+  "explosion_resistance": 0.2
+ }
+}

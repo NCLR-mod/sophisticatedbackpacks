@@ -1,0 +1,11 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "ingredients": [
+  "minecraft:brewing_stand",
+  "minecraft:glass"
+ ],
+ "result": {
+  "id": "chipped:alchemy_bench",
+  "count": 1
+ }
+}

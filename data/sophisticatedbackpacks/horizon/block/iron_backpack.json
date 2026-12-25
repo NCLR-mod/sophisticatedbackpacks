@@ -1,0 +1,10 @@
+{
+ "template": "minecraft:stone",
+ "menu": "sophisticatedbackpacks:iron_backpack",
+ "item": false,
+ "block_item": "sophisticatedbackpacks:iron_backpack",
+ "properties": {
+  "hardness": 2.5,
+  "explosion_resistance": 2.5
+ }
+}
