@@ -1,6 +1,11 @@
 {
- "parent": "minecraft:item/generated",
- "textures": {
-  "layer0": "sophisticatedbackpacks:item/netherite_backpack"
- }
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "sophisticatedbackpacks:item/netherite_backpack"
+  },
+  "tints": [
+    {
+      "type": "sophisticatedbackpacks:dye"
+    }
+  ]
 }

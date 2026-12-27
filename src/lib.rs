@@ -8,6 +8,12 @@
 use mod_api::{self, *, Compound, Tag};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+mod config;
+mod extras;
+mod filter;
+mod client;
+mod hooks;
+
 const NS: &str = "sophisticatedbackpacks";
 const BACKPACK_COMPONENT_ID: &str = "sophisticatedbackpacks:backpack";
 const FILTER_COMPONENT_ID: &str = "sophisticatedbackpacks:filter";
@@ -16,14 +22,14 @@ const ENERGY_COMPONENT_ID: &str = "sophisticatedbackpacks:energy";
 const FILTER_SLOTS: usize = 27;
 
 #[derive(Clone, Copy)]
-struct Tier {
-    item: &'static str,
-    inv: usize,
-    upg: usize,
-    title: &'static str,
+pub(crate) struct Tier {
+    pub(crate) item: &'static str,
+    pub(crate) inv: usize,
+    pub(crate) upg: usize,
+    pub(crate) title: &'static str,
 }
 
-const TIERS: &[Tier] = &[
+pub(crate) const TIERS: &[Tier] = &[
     Tier { item: "sophisticatedbackpacks:backpack", inv: 27, upg: 1, title: "Backpack" },
     Tier { item: "sophisticatedbackpacks:copper_backpack", inv: 45, upg: 1, title: "Copper Backpack" },
     Tier { item: "sophisticatedbackpacks:iron_backpack", inv: 54, upg: 2, title: "Iron Backpack" },
@@ -32,16 +38,16 @@ const TIERS: &[Tier] = &[
     Tier { item: "sophisticatedbackpacks:netherite_backpack", inv: 120, upg: 7, title: "Netherite Backpack" },
 ];
 
-fn tier_by_id(id: &str) -> Option<Tier> {
+pub(crate) fn tier_by_id(id: &str) -> Option<Tier> {
     TIERS.iter().copied().find(|t| t.item == id)
 }
 
-fn tier_by_menu(menu: &str) -> Option<Tier> {
+pub(crate) fn tier_by_menu(menu: &str) -> Option<Tier> {
     let name = menu.strip_prefix("sophisticatedbackpacks:")?;
     TIERS.iter().copied().find(|t| t.item.strip_prefix("sophisticatedbackpacks:") == Some(name))
 }
 
-fn is_upgrade_id(id: &str) -> bool {
+pub(crate) fn is_upgrade_id(id: &str) -> bool {
     let Some(name) = id.strip_prefix("sophisticatedbackpacks:") else {
         return false;
     };
@@ -50,7 +56,7 @@ fn is_upgrade_id(id: &str) -> bool {
         || name.starts_with("stack_downgrade_")
 }
 
-fn is_backpack_id(id: &str) -> bool {
+pub(crate) fn is_backpack_id(id: &str) -> bool {
     TIERS.iter().any(|t| t.item == id)
 }
 
@@ -73,8 +79,8 @@ impl Component for SimpleComponent {
     }
 }
 
-const BACKPACK_COMPONENT: SimpleComponent = SimpleComponent(BACKPACK_COMPONENT_ID);
-const FILTER_COMPONENT: SimpleComponent = SimpleComponent(FILTER_COMPONENT_ID);
+pub(crate) const BACKPACK_COMPONENT: SimpleComponent = SimpleComponent(BACKPACK_COMPONENT_ID);
+pub(crate) const FILTER_COMPONENT: SimpleComponent = SimpleComponent(FILTER_COMPONENT_ID);
 
 /// Raw-tag component descriptor (used for vanilla `minecraft:container`, whose value is a list).
 struct TagComponent(&'static str);
@@ -92,9 +98,18 @@ impl Component for TagComponent {
     }
 }
 
-const CONTAINER_COMPONENT: TagComponent = TagComponent("minecraft:container");
+pub(crate) const CONTAINER_COMPONENT: TagComponent = TagComponent("minecraft:container");
+/// Fluid tank component (Compound `{id, amount}`), same format ItemComponentFluidTank reads.
+pub(crate) const TANK_COMPONENT: SimpleComponent = SimpleComponent("sophisticatedbackpacks:tank");
 
-fn load_with<C: Component<Value = Compound>>(
+/// Auto-smelt progress stored on the smelting upgrade itself.
+pub(crate) const SMELT_STATE_COMPONENT: SimpleComponent = SimpleComponent("sophisticatedbackpacks:smelt_state");
+/// Stored XP on the XP pump upgrade.
+pub(crate) const XP_STORAGE_COMPONENT: SimpleComponent = SimpleComponent("sophisticatedbackpacks:xp_storage");
+/// Vanilla item damage component, used by the anvil and tool swapper upgrades.
+pub(crate) const DAMAGE_COMPONENT: TagComponent = TagComponent("minecraft:damage");
+
+pub(crate) fn load_with<C: Component<Value = Compound>>(
     host: &dyn Host,
     stack: &ItemStack,
     component: &C,
@@ -140,7 +155,7 @@ fn save_with<C: Component<Value = Compound>>(
     let _ = stack.set(component, comp);
 }
 
-fn load_storage(host: &dyn Host, stack: &ItemStack, total: usize) -> Vec<Option<ItemStack>> {
+pub(crate) fn load_storage(host: &dyn Host, stack: &ItemStack, total: usize) -> Vec<Option<ItemStack>> {
     if let Some(Tag::List(entries)) = stack.get(&CONTAINER_COMPONENT) {
         let mut slots = vec![None; total];
         for entry in &entries {
@@ -161,7 +176,7 @@ fn load_storage(host: &dyn Host, stack: &ItemStack, total: usize) -> Vec<Option<
     load_with(host, stack, &BACKPACK_COMPONENT, total)
 }
 
-fn save_storage(host: &dyn Host, stack: &mut ItemStack, slots: &[Option<ItemStack>]) {
+pub(crate) fn save_storage(host: &dyn Host, stack: &mut ItemStack, slots: &[Option<ItemStack>]) {
     let mut list = Vec::new();
     for (index, slot) in slots.iter().enumerate() {
         let Some(item) = slot else { continue };
@@ -179,12 +194,12 @@ fn save_storage(host: &dyn Host, stack: &mut ItemStack, slots: &[Option<ItemStac
     }
 }
 
-fn has_upgrade(slots: &[Option<ItemStack>], inv: usize, host: &dyn Host, name: &str) -> bool {
+pub(crate) fn has_upgrade(slots: &[Option<ItemStack>], inv: usize, host: &dyn Host, name: &str) -> bool {
     let want = format!("{NS}:{name}");
     slots[inv..].iter().flatten().any(|s| s.item().id(host) == want)
 }
 
-fn upgrade_names(slots: &[Option<ItemStack>], inv: usize, host: &dyn Host) -> Vec<String> {
+pub(crate) fn upgrade_names(slots: &[Option<ItemStack>], inv: usize, host: &dyn Host) -> Vec<String> {
     slots[inv..]
         .iter()
         .flatten()
@@ -192,7 +207,7 @@ fn upgrade_names(slots: &[Option<ItemStack>], inv: usize, host: &dyn Host) -> Ve
         .collect()
 }
 
-fn has_any_upgrade(names: &[String], list: &[&str]) -> bool {
+pub(crate) fn has_any_upgrade(names: &[String], list: &[&str]) -> bool {
     list.iter().any(|name| names.iter().any(|n| n == name))
 }
 
@@ -252,9 +267,12 @@ impl ResourceHandler<ItemResource> for BackpackHandler {
             return if self.is_valid(host, index, resource) { 1 } else { 0 };
         }
         let item = resource.item();
-        let max = host.max_stack_size(item).unwrap_or(64);
-        // Stack upgrades are cosmetic in this pass; storage keeps vanilla limits.
-        max
+        let base = host.max_stack_size(item).unwrap_or(64);
+        let mult = self
+            .read_slots(host)
+            .map(|slots| extras::stack_multiplier(host, &slots, self.inv))
+            .unwrap_or(1);
+        base.saturating_mul(mult).min(i32::MAX as u32)
     }
 
     fn is_valid(&self, host: &mut dyn ServerHost, index: usize, resource: &ItemResource) -> bool {
@@ -290,7 +308,9 @@ impl ResourceHandler<ItemResource> for BackpackHandler {
         let max = if index >= self.inv {
             1
         } else {
-            host.max_stack_size(resource.item()).unwrap_or(64)
+            let base = host.max_stack_size(resource.item()).unwrap_or(64);
+            let mult = extras::stack_multiplier(host, &slots, self.inv);
+            base.saturating_mul(mult).min(i32::MAX as u32)
         };
         let current = slots[index].as_ref();
         let space = if let Some(cur) = current {
@@ -388,6 +408,16 @@ impl ItemPart for BackpackItemPart {
         };
         let player = host.player(event.player)?;
         if player.entity().is_crouching(host).unwrap_or(false) {
+            let place = ItemPlace::PlayerHand { player: player.uuid(), hand: event.hand };
+            if let Some(tier) = TIERS.iter().copied().find(|t| t.item == event.stack.item().id(host)) {
+                if extras::xp_release(host, player, &place, tier) {
+                    return Some(InteractionResult::Success);
+                }
+                if extras::sleeping_set_spawn(host, player, &place, tier) {
+                    let _ = player.tell(host, Text::literal("Respawn point set by the sleeping bag"));
+                    return Some(InteractionResult::Success);
+                }
+            }
             let mut mobs = captured_mobs(host, event.stack);
             if let Some(kind) = mobs.pop() {
                 let Some(level) = player.level(host) else { return None };
@@ -476,39 +506,60 @@ impl ItemPart for BackpackItemPart {
 
         // --- pickup / magnet upgrades: pull nearby item entities into storage ---
         if has_any_upgrade(&names, &["pickup_upgrade", "advanced_pickup_upgrade", "magnet_upgrade", "advanced_magnet_upgrade"]) {
-            let filter = combined_filter(host, &slots, self.tier.inv, &strs(&["pickup_upgrade", "advanced_pickup_upgrade", "magnet_upgrade", "advanced_magnet_upgrade", "filter_upgrade", "advanced_filter_upgrade"]));
-            pull_ground_items(host, player, &place, self.tier, n, filter.as_deref());
+            let filters = filter::specs_for(host, &slots, self.tier.inv, &["pickup_upgrade", "advanced_pickup_upgrade", "magnet_upgrade", "advanced_magnet_upgrade", "filter_upgrade", "advanced_filter_upgrade"]);
+            let magnet = has_any_upgrade(&names, &["magnet_upgrade", "advanced_magnet_upgrade"]);
+            pull_ground_items(host, player, &place, self.tier, n, magnet, &filters);
         }
-        // --- filter / void upgrades: remove matching items from the backpack ---
+        // --- void upgrades: remove matching items from the backpack ---
         if has_any_upgrade(&names, &["void_upgrade", "advanced_void_upgrade"]) {
-            let filter = combined_filter(host, &slots, self.tier.inv, &strs(&["void_upgrade", "advanced_void_upgrade", "filter_upgrade", "advanced_filter_upgrade"]));
-            if filter.is_some() {
-                void_filtered_items(host, &place, self.tier, filter.as_deref());
+            let filters = filter::specs_for(host, &slots, self.tier.inv, &["void_upgrade", "advanced_void_upgrade", "filter_upgrade", "advanced_filter_upgrade"]);
+            if !filters.is_empty() {
+                void_filtered_items(host, &place, self.tier, &filters);
             }
         }
         // --- feeding upgrade ---
         if has_any_upgrade(&names, &["feeding_upgrade", "advanced_feeding_upgrade"]) {
-            let filter = combined_filter(host, &slots, self.tier.inv, &strs(&["feeding_upgrade", "advanced_feeding_upgrade", "filter_upgrade", "advanced_filter_upgrade"]));
-            try_feed(host, player, &place, self.tier, filter.as_deref());
+            let filters = filter::specs_for(host, &slots, self.tier.inv, &["feeding_upgrade", "advanced_feeding_upgrade", "filter_upgrade", "advanced_filter_upgrade"]);
+            try_feed(host, player, &place, self.tier, &filters);
         }
         // --- refill / restock upgrades ---
         if has_any_upgrade(&names, &["refill_upgrade", "advanced_refill_upgrade", "restock_upgrade", "advanced_restock_upgrade"]) {
             refill_player_inventory(host, player, &place, self.tier);
         }
-        // --- smelting upgrades: simple raw-to-ingot conversion ---
+        // --- smelting upgrades: real cooking recipes + fuel + cook time + XP ---
         if has_any_upgrade(&names, &["smelting_upgrade", "auto_smelting_upgrade", "smoking_upgrade", "auto_smoking_upgrade", "blasting_upgrade", "auto_blasting_upgrade"]) {
-            let filter = combined_filter(host, &slots, self.tier.inv, &strs(&["smelting_upgrade", "auto_smelting_upgrade", "smoking_upgrade", "auto_smoking_upgrade", "blasting_upgrade", "auto_blasting_upgrade", "filter_upgrade", "advanced_filter_upgrade"]));
-            auto_smelt(host, &place, self.tier, filter.as_deref());
+            extras::smelt_tick(host, player, &place, self.tier);
         }
-        // --- alchemy upgrade: apply potion effects from potions stored in the backpack ---
+        // --- alchemy upgrade: arbitrary potion_contents including splash / lingering ---
         if n % 8 == 0 && has_any_upgrade(&names, &["alchemy_upgrade", "advanced_alchemy_upgrade"]) {
-            apply_alchemy(host, player, &place, self.tier);
+            extras::apply_alchemy_full(host, player, &place, self.tier);
+        }
+        // --- pump upgrades: move bucket fluids into/out of the tank upgrade ---
+        if has_any_upgrade(&names, &["pump_upgrade", "advanced_pump_upgrade"]) {
+            extras::pump_tick(host, &place, self.tier, has_any_upgrade(&names, &["advanced_pump_upgrade"]));
+        }
+        // --- craftable station upgrades: compacting / auto crafting ---
+        if n % 20 == 0 && has_any_upgrade(&names, &["compacting_upgrade", "advanced_compacting_upgrade", "auto_compacting_upgrade"]) {
+            extras::compact_tick(host, &place, self.tier);
+        }
+        // --- deposit upgrade: push matching items into adjacent containers ---
+        if n % 10 == 0 && has_any_upgrade(&names, &["deposit_upgrade", "advanced_deposit_upgrade"]) {
+            extras::deposit_tick(host, player, &place, self.tier);
+        }
+        // --- tool swapper: swap damaged main hand tool with a spare in storage ---
+        if n % 10 == 0 && has_any_upgrade(&names, &["tool_swapper_upgrade", "advanced_tool_swapper_upgrade"]) {
+            extras::tool_swap_tick(host, player, &place, self.tier);
+        }
+        // --- jukebox upgrade: play music discs stored in the backpack ---
+        if has_any_upgrade(&names, &["jukebox_upgrade", "advanced_jukebox_upgrade"]) {
+            extras::jukebox_tick(host, player, &place, self.tier, n);
         }
     }
 }
 
-fn insert_all(host: &dyn Host, slots: &mut [Option<ItemStack>], inv: usize, mut stack: ItemStack) -> u32 {
-    let max = host.max_stack_size(stack.item()).unwrap_or(64);
+pub(crate) fn insert_all(host: &dyn Host, slots: &mut [Option<ItemStack>], inv: usize, mut stack: ItemStack) -> u32 {
+    let mult = extras::stack_multiplier(host, slots, inv);
+    let max = host.max_stack_size(stack.item()).unwrap_or(64).saturating_mul(mult).min(i32::MAX as u32);
     let mut moved = 0u32;
     for slot in slots.iter_mut().take(inv) {
         if stack.count() == 0 {
@@ -536,9 +587,11 @@ fn insert_all(host: &dyn Host, slots: &mut [Option<ItemStack>], inv: usize, mut 
     moved
 }
 
-fn pull_ground_items(host: &mut dyn ServerHost, player: PlayerRef, place: &ItemPlace, tier: Tier, n: u64, filter: Option<&[String]>) {
+fn pull_ground_items(host: &mut dyn ServerHost, player: PlayerRef, place: &ItemPlace, tier: Tier, n: u64, magnet: bool, filters: &[filter::FilterSpec]) {
     let Some((pos, level)) = player.entity().position(host).zip(player.level(host)) else { return };
-    let range = if n % 2 == 0 { 5.0 } else { 4.0 };
+    let cfg = config::get();
+    let range = if magnet { cfg.magnet_radius } else { cfg.pickup_radius } as f64;
+    let _ = n;
     let Some(entities) = level.entities_in(
         host,
         [pos[0] - range, pos[1] - range, pos[2] - range],
@@ -553,7 +606,7 @@ fn pull_ground_items(host: &mut dyn ServerHost, player: PlayerRef, place: &ItemP
             continue;
         }
         let Some(stack) = item_entity.stack(host) else { continue };
-        if !allowed_by_filter(filter, &stack.item().id(host)) {
+        if !filter::specs_allow(host, filters, &stack) {
             continue;
         }
         let total = stack.count();
@@ -581,7 +634,7 @@ fn pull_ground_items(host: &mut dyn ServerHost, player: PlayerRef, place: &ItemP
     }
 }
 
-fn try_feed(host: &mut dyn ServerHost, player: PlayerRef, place: &ItemPlace, tier: Tier, filter: Option<&[String]>) {
+fn try_feed(host: &mut dyn ServerHost, player: PlayerRef, place: &ItemPlace, tier: Tier, filters: &[filter::FilterSpec]) {
     if player.needs_food(host) != Some(true) {
         return;
     }
@@ -591,7 +644,7 @@ fn try_feed(host: &mut dyn ServerHost, player: PlayerRef, place: &ItemPlace, tie
     let mut changed = false;
     for slot in storage.iter_mut().take(tier.inv) {
         let Some(stack) = slot else { continue };
-        if !allowed_by_filter(filter, &stack.item().id(host)) {
+        if !filter::specs_allow(host, filters, stack) {
             continue;
         }
         let Some(value) = ItemResource::of(stack).value(host, &food_id) else { continue };
@@ -675,13 +728,13 @@ fn refill_player_inventory(host: &mut dyn ServerHost, player: PlayerRef, place: 
     });
 }
 
-fn void_filtered_items(host: &mut dyn ServerHost, place: &ItemPlace, tier: Tier, filter: Option<&[String]>) {
+fn void_filtered_items(host: &mut dyn ServerHost, place: &ItemPlace, tier: Tier, filters: &[filter::FilterSpec]) {
     let Some(base) = place.stack(host) else { return };
     let mut storage = load_storage(host, &base, tier.inv + tier.upg);
     let mut changed = false;
     for slot in storage.iter_mut().take(tier.inv) {
         let Some(stack) = slot else { continue };
-        if allowed_by_filter(filter, &stack.item().id(host)) {
+        if filter::specs_allow(host, filters, stack) {
             *slot = None;
             changed = true;
             break;
@@ -735,7 +788,7 @@ fn apply_alchemy(host: &mut dyn ServerHost, player: PlayerRef, place: &ItemPlace
     }
 }
 
-fn potion_effect_for(potion: &str) -> Option<(&'static str, i32, i32)> {
+pub(crate) fn potion_effect_for(potion: &str) -> Option<(&'static str, i32, i32)> {
     Some(match potion {
         "minecraft:healing" | "minecraft:strong_healing" => ("minecraft:instant_health", 1, if potion.contains("strong") { 1 } else { 0 }),
         "minecraft:harming" | "minecraft:strong_harming" => ("minecraft:instant_damage", 1, if potion.contains("strong") { 1 } else { 0 }),
@@ -864,11 +917,34 @@ impl MenuPart for BackpackMenuPart {
         Some(self.screen())
     }
 
+    fn menu_screen_draw(&self, host: &dyn ClientHost, event: &mut MenuScreenDrawEvent<'_>) {
+        client::menu_screen_draw(host, event);
+    }
+
+    fn menu_screen_click(&self, host: &dyn ClientHost, event: &mut MenuScreenClickEvent<'_>) -> Option<i32> {
+        client::menu_screen_click(host, event)
+    }
+
+    fn menu_screen_tooltip(&self, host: &dyn ClientHost, event: &mut MenuScreenTooltipEvent<'_>) {
+        client::menu_screen_tooltip(host, event);
+    }
+
     fn menu_slot_rules(&self, host: &dyn Host, event: &mut MenuSlotRulesEvent<'_>) {
         if event.container != MenuContainer::Main {
             return;
         }
         let id = event.stack.item().id(host);
+        if event.slot < self.tier.inv {
+            let total = self.tier.inv + self.tier.upg;
+            let mut current = Vec::with_capacity(total);
+            for i in 0..total {
+                current.push(event.context.slot(MenuContainer::Main, i).cloned());
+            }
+            let mult = extras::stack_multiplier(host, &current, self.tier.inv);
+            let base = host.max_stack_size(event.stack.item()).unwrap_or(64);
+            event.max_stack = base.saturating_mul(mult).min(i32::MAX as u32);
+            return;
+        }
         if event.slot >= self.tier.inv {
             if event.slot >= self.tier.inv + self.tier.upg {
                 event.may_place = false;
@@ -1138,7 +1214,7 @@ impl ItemPart for BatteryPart {
     }
 }
 
-fn filter_ids_of_upgrade(host: &dyn Host, stack: &ItemStack) -> Vec<String> {
+pub(crate) fn filter_ids_of_upgrade(host: &dyn Host, stack: &ItemStack) -> Vec<String> {
     load_with(host, stack, &FILTER_COMPONENT, FILTER_SLOTS)
         .into_iter()
         .flatten()
@@ -1150,6 +1226,7 @@ fn strs(items: &[&str]) -> Vec<String> {
     items.iter().map(|s| (*s).to_owned()).collect()
 }
 
+#[allow(dead_code)]
 fn combined_filter(
     host: &dyn Host,
     slots: &[Option<ItemStack>],
@@ -1173,6 +1250,7 @@ fn combined_filter(
     if configured { Some(ids) } else { None }
 }
 
+#[allow(dead_code)]
 fn allowed_by_filter(filter: Option<&[String]>, id: &str) -> bool {
     match filter {
         None => true,
@@ -1180,7 +1258,7 @@ fn allowed_by_filter(filter: Option<&[String]>, id: &str) -> bool {
     }
 }
 
-fn captured_mobs(host: &dyn Host, stack: &ItemStack) -> Vec<String> {
+pub(crate) fn captured_mobs(host: &dyn Host, stack: &ItemStack) -> Vec<String> {
     let Some(comp) = stack.get(&BACKPACK_COMPONENT) else { return Vec::new() };
     let Some(Tag::List(list)) = comp.get(&"Mobs".into()) else { return Vec::new() };
     list.iter().filter_map(|t| match t {
@@ -1189,7 +1267,7 @@ fn captured_mobs(host: &dyn Host, stack: &ItemStack) -> Vec<String> {
     }).collect()
 }
 
-fn write_captured_mobs(host: &dyn Host, stack: &mut ItemStack, mobs: &[String]) {
+pub(crate) fn write_captured_mobs(host: &dyn Host, stack: &mut ItemStack, mobs: &[String]) {
     let mut comp = stack.get(&BACKPACK_COMPONENT).unwrap_or_default();
     comp.insert("Mobs".into(), Tag::List(mobs.iter().map(|m| Tag::String(m.as_str().into())).collect()));
     let _ = stack.set(&BACKPACK_COMPONENT, comp);
@@ -1197,6 +1275,28 @@ fn write_captured_mobs(host: &dyn Host, stack: &mut ItemStack, mobs: &[String]) 
 
 fn is_hostile_kind(kind: &str) -> bool {
     matches!(kind, "minecraft:zombie" | "minecraft:skeleton" | "minecraft:creeper" | "minecraft:spider" | "minecraft:enderman" | "minecraft:witch" | "minecraft:slime" | "minecraft:magma_cube" | "minecraft:blaze" | "minecraft:ghast" | "minecraft:drowned" | "minecraft:husk" | "minecraft:stray" | "minecraft:pillager" | "minecraft:vindicator" | "minecraft:ravager" | "minecraft:evoker" | "minecraft:vex" | "minecraft:phantom" | "minecraft:guardian" | "minecraft:elder_guardian" | "minecraft:wither_skeleton" | "minecraft:piglin_brute" | "minecraft:zoglin" | "minecraft:hoglin" | "minecraft:silverfish" | "minecraft:endermite" | "minecraft:shulker" | "minecraft:breeze" | "minecraft:bogged" | "minecraft:warden" | "minecraft:wither" | "minecraft:ender_dragon")
+}
+
+fn dye_color(id: &str) -> Option<&'static str> {
+    Some(match id {
+        "minecraft:white_dye" => "#F9FFFE",
+        "minecraft:orange_dye" => "#F9801D",
+        "minecraft:magenta_dye" => "#C74EBD",
+        "minecraft:light_blue_dye" => "#3AB3DA",
+        "minecraft:yellow_dye" => "#FED83D",
+        "minecraft:lime_dye" => "#80C71F",
+        "minecraft:pink_dye" => "#F38BAA",
+        "minecraft:gray_dye" => "#474F52",
+        "minecraft:light_gray_dye" => "#9D9D97",
+        "minecraft:cyan_dye" => "#169C9C",
+        "minecraft:purple_dye" => "#8932B8",
+        "minecraft:blue_dye" => "#3C44AA",
+        "minecraft:brown_dye" => "#835432",
+        "minecraft:green_dye" => "#5E7C16",
+        "minecraft:red_dye" => "#B02E26",
+        "minecraft:black_dye" => "#1D1D21",
+        _ => return None,
+    })
 }
 
 /// Block part for a placeable backpack block.
@@ -1288,6 +1388,12 @@ impl BlockEntityPart for BackpackBlockEntityPart {
         let tier = tier_by_id(event.block)?;
         Some(backpack_screen(tier.inv, tier.upg))
     }
+
+    fn menu_button(&self, host: &mut dyn ServerHost, event: &mut MenuButtonEvent<'_>) {
+        let button = event.context.id;
+        let uuid = event.context.player;
+        hooks::block_menu_button(host, uuid, button);
+    }
 }
 
 /// Generic flat inventory screen used by the filter editor.
@@ -1297,6 +1403,18 @@ struct FilterMenuPart;
 impl MenuPart for FilterMenuPart {
     fn menu_screen(&self, _host: &dyn ClientHost, _event: &mut MenuScreenEvent<'_>) -> Option<Screen> {
         Some(grid_screen(FILTER_SLOTS, 0, 9, 18.0))
+    }
+
+    fn menu_screen_draw(&self, host: &dyn ClientHost, event: &mut MenuScreenDrawEvent<'_>) {
+        client::menu_screen_draw(host, event);
+    }
+
+    fn menu_screen_click(&self, host: &dyn ClientHost, event: &mut MenuScreenClickEvent<'_>) -> Option<i32> {
+        client::menu_screen_click(host, event)
+    }
+
+    fn menu_screen_tooltip(&self, host: &dyn ClientHost, event: &mut MenuScreenTooltipEvent<'_>) {
+        client::menu_screen_tooltip(host, event);
     }
 
     fn menu_slot_rules(&self, _host: &dyn Host, event: &mut MenuSlotRulesEvent<'_>) {
@@ -1317,12 +1435,54 @@ impl Hooks for Mod {
         event.types.push(FILTER_COMPONENT_ID.to_owned());
         event.types.push(TANK_COMPONENT_ID.to_owned());
         event.types.push(ENERGY_COMPONENT_ID.to_owned());
+        event.types.push("sophisticatedbackpacks:smelt_state".to_owned());
+        event.types.push("sophisticatedbackpacks:xp_storage".to_owned());
     }
 
     fn item_crafted(&self, host: &mut dyn ServerHost, event: &mut ItemCraftedEvent<'_>) {
         let id = event.stack.item().id(host);
         if !is_backpack_id(&id) {
             return;
+        }
+        // Dye recipe: a backpack plus any dye writes `MainColor` into the backpack component.
+        let mut dye_hex: Option<&'static str> = None;
+        for input in event.inputs.iter().flatten() {
+            let iid = input.item().id(host);
+            if let Some(color) = dye_color(&iid) {
+                if event.inputs.iter().flatten().any(|s| is_backpack_id(&s.item().id(host))) {
+                    dye_hex = Some(color);
+                }
+            }
+        }
+        if let Some(color) = dye_hex {
+            let Some(player) = host.player(event.player) else { return };
+            let apply_dye = |host: &mut dyn ServerHost, tx: &Transaction, place: &ItemPlace| -> bool {
+                let Some(mut updated) = place.stack(host) else { return false };
+                if updated.item().id(host) != id { return false; }
+                let mut comp = updated.get(&BACKPACK_COMPONENT).unwrap_or_default();
+                comp.insert("MainColor".into(), Tag::String(color.into()));
+                if updated.set(&BACKPACK_COMPONENT, comp).is_err() { return false; }
+                let snapshot = updated.clone();
+                place.edit(host, tx, |s| *s = snapshot.clone())
+            };
+            if let Some(menu) = player.container_menu(host) {
+                if let Some(Some(cursor)) = menu.carried(host) {
+                    if cursor.item().id(host) == id {
+                        let place = ItemPlace::PlayerCursor { menu };
+                        let _ = host.transaction(|host, tx| { apply_dye(host, tx, &place); Ok::<(), ()>(()) });
+                        return;
+                    }
+                }
+            }
+            if let Some(slots) = player.inventory_slots(host) {
+                if let Some((raw, _)) = slots.into_iter().find(|(raw, stack)| {
+                    *raw < 36 && stack.item().id(host) == id
+                }) {
+                    let place = ItemPlace::PlayerSlot { player: player.uuid(), slot: raw as i32 };
+                    let _ = host.transaction(|host, tx| { apply_dye(host, tx, &place); Ok::<(), ()>(()) });
+                    return;
+                }
+            }
         }
         let Some((old_comp, old_container)) = event.inputs.iter().flatten().find_map(|input| {
             if is_backpack_id(&input.item().id(host)) {
@@ -1393,6 +1553,55 @@ impl Hooks for Mod {
         if has_upgrade(&slots, tier.inv, host, "everlasting_upgrade") {
             event.extra_life = event.extra_life.max(32000);
         }
+    }
+
+    fn register_configs(&self, host: HostSide, event: &mut RegisterConfigsEvent<'_>) {
+        hooks::register_configs(host, event);
+    }
+
+    fn config_loading(&self, host: HostSide, event: &mut ConfigLoadingEvent<'_>) {
+        hooks::config_changed(host, event);
+    }
+
+    fn config_reloading(&self, host: HostSide, event: &mut ConfigReloadingEvent<'_>) {
+        hooks::config_changed(host, &mut ConfigLoadingEvent { config: event.config });
+    }
+
+    fn pickup_xp(&self, host: &mut dyn ServerHost, event: &mut PickupXpEvent<'_>) -> Flow {
+        hooks::pickup_xp(host, event)
+    }
+
+    fn register_commands(&self, host: &mut dyn ServerHost, event: &mut RegisterCommandsEvent<'_>) {
+        let _ = host;
+        hooks::register_commands(event);
+    }
+
+    fn run_mod_command(&self, host: &mut dyn ServerHost, event: &mut RunModCommandEvent<'_>) -> Flow {
+        hooks::run_command(host, event)
+    }
+
+    fn loot_table_load(&self, _context: &dyn DataLoadContext, event: &mut LootTableLoadEvent<'_>) {
+        hooks::loot_table_load(event);
+    }
+
+    fn register_item_tint_sources(&self, _context: &RegistrationContext, event: &mut RegisterItemTintSourcesEvent<'_>) {
+        client::register_item_tint_sources(event);
+    }
+
+    fn item_tint_source(&self, host: &dyn ClientHost, event: &mut ItemTintSourceEvent<'_>) {
+        client::item_tint_source(host, event);
+    }
+
+    fn client_tick_pre(&self, host: &mut dyn ClientHost, event: &mut ClientTickPreEvent) {
+        client::client_tick_pre(host, event);
+    }
+
+    fn render_player_post(&self, host: &dyn ClientHost, event: &mut RenderPlayerPostEvent<'_>) {
+        client::render_player_post(host, event);
+    }
+
+    fn menu_clicked(&self, host: &mut dyn ServerHost, event: &mut MenuClickedEvent) {
+        hooks::menu_clicked(host, event);
     }
 
     fn register(&self, r: &mut dyn Registrar, _cx: &RegistrationContext) {

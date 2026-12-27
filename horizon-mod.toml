@@ -1,6 +1,6 @@
 id = "sophisticatedbackpacks"
 name = "Sophisticated Backpacks"
-version = "3.23.0+1.21.1-horizon.1"
+version = "3.23.0+1.21.1-horizon.2"
 description = "Backpacks with upgrades ported from the 1.21.x NeoForge source."
 authors = ["P3pp3rF1y and contributors (original); Horizon port"]
 license = "All Rights Reserved"

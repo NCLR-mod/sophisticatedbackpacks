@@ -1,6 +1,11 @@
 {
- "parent": "minecraft:item/generated",
- "textures": {
-  "layer0": "sophisticatedbackpacks:item/iron_backpack"
- }
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "sophisticatedbackpacks:item/iron_backpack"
+  },
+  "tints": [
+    {
+      "type": "sophisticatedbackpacks:dye"
+    }
+  ]
 }
