@@ -83,6 +83,40 @@ pub fn render_player_post(host: &dyn ClientHost, event: &mut RenderPlayerPostEve
         Some(CubeFace::new(sprite).with_uv([20.0, 6.0, 30.0, 12.0])),
     ];
     draw.cube([-3.0, 0.0, -2.5], [3.0, 8.0, 2.5], faces, rgb);
+    // Tank upgrade glass overlay: a small glass tank on the backpack's right side, tinted by
+    // the stored fluid and scaled to the tank level.
+    let h: &dyn Host = host;
+    let mut tank_draw: Option<(u32, f32)> = None;
+    if let Some(tier) = crate::tier_by_id(&stack.item().id(host)) {
+        let slots = crate::load_storage(h, &stack, tier.inv + tier.upg);
+        for upg in slots.iter().skip(tier.inv).flatten() {
+            if upg.item().id(host) == "sophisticatedbackpacks:tank_upgrade" {
+                if let Some(comp) = upg.get(&crate::TANK_COMPONENT) {
+                    let amount = match comp.get(&"amount".into()) {
+                        Some(Tag::Int(v)) => (*v).max(0) as f32,
+                        _ => 0.0,
+                    };
+                    let fluid = match comp.get(&"id".into()) {
+                        Some(Tag::String(s)) => s.to_string().unwrap_or_default(),
+                        _ => String::new(),
+                    };
+                    let tint = if fluid.contains("lava") { 0xFF7A1E } else { 0x2E6BFF };
+                    let frac = (amount / crate::config::get().tank_capacity_mb.max(1) as f32).clamp(0.0, 1.0);
+                    if frac > 0.0 { tank_draw = Some((tint, frac)); }
+                }
+            }
+        }
+    }
+    if let Some((tint, frac)) = tank_draw {
+        let glass = "sophisticatedbackpacks:entity/tank_glass";
+        let top = 8.0 * frac;
+        let gfaces = [
+            Some(CubeFace::new(glass)), Some(CubeFace::new(glass)),
+            Some(CubeFace::new(glass)), Some(CubeFace::new(glass)),
+            Some(CubeFace::new(glass)), Some(CubeFace::new(glass)),
+        ];
+        draw.cube([2.0, 1.0, -1.5], [3.4, 1.0 + top, 1.5], gfaces, tint);
+    }
     draw.pop();
 }
 
